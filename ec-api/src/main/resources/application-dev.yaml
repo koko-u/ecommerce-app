@@ -14,4 +14,3 @@ scalar:
   default-open-all-tags: true
   hide-client-button: true
   layout: modern
-  default-http-client: curl
