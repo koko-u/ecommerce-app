@@ -1,6 +1,18 @@
 package jp.co.kokou.ecapi.features.products.models
 
-data class Category(
+class Category(
     val id: Long,
     val name: String,
-)
+    vararg products: Product,
+) {
+    val products = products.toMutableList()
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is Category) return false
+
+        return this.id == other.id
+    }
+
+    override fun hashCode(): Int = id.hashCode()
+}

@@ -7,6 +7,7 @@ import jp.co.kokou.ecapi.features.products.rows.ProductRow
 fun ProductRow.toProduct(): Product =
     Product(
         id = this.id,
+        sku = this.sku,
         name = this.name,
         description = this.description,
         unitPrice = this.unitPrice,

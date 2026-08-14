@@ -4,6 +4,7 @@ import java.math.BigDecimal
 
 data class ProductRow(
     val id: Long,
+    val sku: String,
     val name: String,
     val description: String?,
     val unitPrice: BigDecimal,

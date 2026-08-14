@@ -5,6 +5,7 @@ import java.math.BigDecimal
 class Product(
     val id: Long,
     val name: String,
+    val sku: String,
     val description: String?,
     val unitPrice: BigDecimal,
     val imageUrl: String?,

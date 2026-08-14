@@ -16,4 +16,6 @@ FROM "products" AS P
          LEFT OUTER JOIN
      "categories" AS C
      ON
-         PC.category_id = C.id;
+         PC.category_id = C.id
+ORDER BY P.id,
+         C.id;

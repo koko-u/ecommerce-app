@@ -1,0 +1,20 @@
+package jp.co.kokou.ecapi.config
+
+import jp.co.kokou.ecapi.shared.exceptions.HttpApiException
+import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+
+@RestControllerAdvice
+class HttpExceptionHandler {
+    @ExceptionHandler(HttpApiException::class)
+    fun handleHttpApiException(ex: HttpApiException): ResponseEntity<ProblemDetail> {
+        val body =
+            ProblemDetail.forStatusAndDetail(
+                ex.statusCode,
+                ex.message ?: ex.statusCode.toString(),
+            )
+        return ResponseEntity(body, ex.statusCode)
+    }
+}
