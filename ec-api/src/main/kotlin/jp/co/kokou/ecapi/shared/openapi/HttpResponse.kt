@@ -1,5 +1,7 @@
 package jp.co.kokou.ecapi.shared.openapi
 
+import kotlin.reflect.KClass
+
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class ApiNotFound
@@ -19,3 +21,9 @@ annotation class ApiForbidden
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class ApiConflict
+
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ApiCreated(
+    val bodyType: KClass<*>,
+)

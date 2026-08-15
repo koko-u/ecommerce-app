@@ -2,7 +2,7 @@ package jp.co.kokou.ecapi.features.products.rows
 
 import java.math.BigDecimal
 
-data class CategoryRow(
+data class CategoryWithProductRow(
     val id: Long,
     val name: String,
     val productId: Long?,
@@ -13,4 +13,14 @@ data class CategoryRow(
     val productImageUrl: String?,
     val productIsActive: Boolean?,
     val productUnitsInStock: Int?,
+)
+
+data class CategoryRow(
+    val id: Long,
+    val name: String,
+)
+
+data class ExistsCategoryName(
+    val name: String,
+    val exists: Boolean,
 )

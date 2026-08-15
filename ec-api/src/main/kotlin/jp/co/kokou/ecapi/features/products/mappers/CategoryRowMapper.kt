@@ -1,16 +1,16 @@
 package jp.co.kokou.ecapi.features.products.mappers
 
-import jp.co.kokou.ecapi.features.products.models.Category
+import jp.co.kokou.ecapi.features.products.models.CategoryWithProducts
 import jp.co.kokou.ecapi.features.products.models.Product
-import jp.co.kokou.ecapi.features.products.rows.CategoryRow
+import jp.co.kokou.ecapi.features.products.rows.CategoryWithProductRow
 
-fun CategoryRow.toCategory(): Category =
-    Category(
+fun CategoryWithProductRow.toCategoryWithProducts(): CategoryWithProducts =
+    CategoryWithProducts(
         id = this.id,
         name = this.name,
     )
 
-fun CategoryRow.toProduct(): Product? {
+fun CategoryWithProductRow.toProduct(): Product? {
     if (this.productId == null ||
         this.productSku == null ||
         this.productName == null ||
@@ -33,8 +33,8 @@ fun CategoryRow.toProduct(): Product? {
     )
 }
 
-fun List<CategoryRow>.toCategories(): List<Category> =
-    this.groupBy { it.toCategory() }.map { (category, rows) ->
+fun List<CategoryWithProductRow>.toCategoryWithProducts(): List<CategoryWithProducts> =
+    this.groupBy { it.toCategoryWithProducts() }.map { (category, rows) ->
         rows.mapNotNull { it.toProduct() }.forEach {
             category.products.add(it)
         }
