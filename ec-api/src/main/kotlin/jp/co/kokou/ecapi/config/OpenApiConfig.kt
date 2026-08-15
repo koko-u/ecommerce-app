@@ -10,6 +10,7 @@ import jp.co.kokou.ecapi.shared.openapi.ApiBadRequest
 import jp.co.kokou.ecapi.shared.openapi.ApiConflict
 import jp.co.kokou.ecapi.shared.openapi.ApiCreated
 import jp.co.kokou.ecapi.shared.openapi.ApiForbidden
+import jp.co.kokou.ecapi.shared.openapi.ApiNoContent
 import jp.co.kokou.ecapi.shared.openapi.ApiNotFound
 import jp.co.kokou.ecapi.shared.openapi.ApiUnauthorized
 import org.springdoc.core.customizers.OperationCustomizer
@@ -38,6 +39,13 @@ class OpenApiConfig {
             }
             if (handlerMethod.hasMethodAnnotation(ApiConflict::class.java)) {
                 operation.appendResponse(HttpStatus.CONFLICT)
+            }
+            if (handlerMethod.hasMethodAnnotation(ApiNoContent::class.java)) {
+                operation.responses.addApiResponse(
+                    HttpStatus.NO_CONTENT.value().toString(),
+                    ApiResponse().description("No Content"),
+                )
+                operation.responses.remove(HttpStatus.OK.value().toString())
             }
             if (handlerMethod.hasMethodAnnotation(ApiCreated::class.java)) {
                 val apiCreated = handlerMethod.getMethodAnnotation(ApiCreated::class.java)!!

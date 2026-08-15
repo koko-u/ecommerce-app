@@ -21,6 +21,8 @@ interface ProductsDao {
     fun insert(createCommand: CreateProductCommand): Long
 
     fun update(updateCommand: UpdateProductCommand): Int
+
+    fun deleteById(id: Long): Int
 }
 
 @Repository
@@ -81,5 +83,10 @@ class JdbcProductsDao(
             .param("is_active", updateCommand.isActive)
             .param("units_in_stock", updateCommand.unitsInStock)
             .update()
+    }
+
+    override fun deleteById(id: Long): Int {
+        val sqlText = sql.load("products/delete_by_id.sql")
+        return client.sql(sqlText).param("id", id).update()
     }
 }

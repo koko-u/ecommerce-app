@@ -24,6 +24,10 @@ annotation class ApiConflict
 
 @Target(AnnotationTarget.FUNCTION)
 @Retention(AnnotationRetention.RUNTIME)
+annotation class ApiNoContent
+
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.RUNTIME)
 annotation class ApiCreated(
     val bodyType: KClass<*>,
 )

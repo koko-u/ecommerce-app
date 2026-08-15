@@ -1,50 +1,64 @@
 package jp.co.kokou.ecapi.features.products.services
 
 import jp.co.kokou.ecapi.features.products.commands.CreateProductCommand
+import jp.co.kokou.ecapi.features.products.commands.DeleteProductCommand
 import jp.co.kokou.ecapi.features.products.commands.UpdateProductCommand
-import jp.co.kokou.ecapi.features.products.dao.CategoriesDao
 import jp.co.kokou.ecapi.features.products.dao.ProductCategoriesDao
 import jp.co.kokou.ecapi.features.products.dao.ProductsDao
 import jp.co.kokou.ecapi.features.products.mappers.toProductWithCategories
 import jp.co.kokou.ecapi.features.products.models.ProductWithCategories
-import jp.co.kokou.ecapi.features.products.results.CreateProductResult
-import jp.co.kokou.ecapi.features.products.results.UpdateProductResult
+import jp.co.kokou.ecapi.features.products.results.Created
+import jp.co.kokou.ecapi.features.products.results.Deleted
+import jp.co.kokou.ecapi.features.products.results.Updated
+import jp.co.kokou.ecapi.features.products.validators.ProductCommandValidator
 import jp.co.kokou.ecapi.shared.values.TypedResult
+import jp.co.kokou.ecapi.shared.values.ValidationError
+import jp.co.kokou.ecapi.shared.values.ValidationErrors
+import jp.co.kokou.ecapi.shared.values.zipError
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 
-@Service
-class ProductsService(
-    private val productsDao: ProductsDao,
-    private val categoriesDao: CategoriesDao,
-    private val productCategoriesDao: ProductCategoriesDao,
-    private val tx: TransactionTemplate,
-) {
-    fun selectAll(): List<ProductWithCategories> = productsDao.selectAll().toProductWithCategories()
+interface ProductsService {
+    fun selectAll(): List<ProductWithCategories>
 
-    fun selectById(id: Long): ProductWithCategories? {
+    fun selectById(id: Long): ProductWithCategories?
+
+    fun create(createCommand: CreateProductCommand): TypedResult<Created, ValidationErrors>
+
+    fun update(updateCommand: UpdateProductCommand): TypedResult<Updated, ValidationErrors>
+
+    fun delete(deleteCommand: DeleteProductCommand): TypedResult<Deleted, ValidationErrors>
+}
+
+@Service
+class BasicProductsService(
+    private val productsDao: ProductsDao,
+    private val productCategoriesDao: ProductCategoriesDao,
+    private val validator: ProductCommandValidator,
+    private val tx: TransactionTemplate,
+) : ProductsService {
+    override fun selectAll(): List<ProductWithCategories> =
+        productsDao.selectAll().toProductWithCategories()
+
+    override fun selectById(id: Long): ProductWithCategories? {
         val products = productsDao.selectById(id).toProductWithCategories()
         return products.singleOrNull()
     }
 
-    fun create(createCommand: CreateProductCommand): CreateProductResult =
+    override fun create(
+        createCommand: CreateProductCommand,
+    ): TypedResult<Created, ValidationErrors> =
         tx.execute {
             // validate sku (unique)
-            val skuError = validateSku(createCommand.sku).errorOrNull()
-            if (skuError != null) {
-                return@execute CreateProductResult.Failure(
-                    "sku",
-                    skuError,
-                )
-            }
-
-            // validate categoryNames (exists)
-            val catNamesError = validateCategoryNames(createCommand.categoryNames).errorOrNull()
-            if (catNamesError != null) {
-                return@execute CreateProductResult.Failure(
-                    "categoryNames",
-                    catNamesError,
-                )
+            val skuResult = validator.validateSku(createCommand.sku)
+            val categoryNamesResult = validator.validateCategoryNames(createCommand.categoryNames)
+            val validationErrors =
+                zipError(
+                    skuResult,
+                    categoryNamesResult,
+                ) { e1, e2 -> ValidationErrors(e1, e2) }.errorOrNull()
+            if (validationErrors != null) {
+                return@execute TypedResult.Failure(validationErrors)
             }
 
             // create product
@@ -53,67 +67,59 @@ class ProductsService(
             productCategoriesDao.insertNames(productId, createCommand.categoryNames)
             // get created product data
             val row = productsDao.selectById(productId)
+            val product = row.toProductWithCategories().single()
 
-            return@execute CreateProductResult.Success(row.toProductWithCategories().single())
+            return@execute TypedResult.Success(Created(product))
         }
 
-    fun update(updateCommand: UpdateProductCommand): UpdateProductResult =
+    override fun update(
+        updateCommand: UpdateProductCommand,
+    ): TypedResult<Updated, ValidationErrors> =
         tx.execute {
             // validate product existence
-            val idError = validateProductId(updateCommand.id).errorOrNull()
-            if (idError != null) {
-                return@execute UpdateProductResult.Failure(
-                    "id",
-                    idError,
-                )
-            }
-
-            // validate categoryNames (exists)
-            val catNamesError = validateCategoryNames(updateCommand.categoryNames).errorOrNull()
-            if (catNamesError != null) {
-                return@execute UpdateProductResult.Failure(
-                    "categoryNames",
-                    catNamesError,
-                )
+            val idResult = validator.validateProductId(updateCommand.id)
+            val categoryNamesResult = validator.validateCategoryNames(updateCommand.categoryNames)
+            val validationErrors =
+                zipError(
+                    idResult,
+                    categoryNamesResult,
+                ) { e1, e2 -> ValidationErrors(e1, e2) }.errorOrNull()
+            if (validationErrors != null) {
+                return@execute TypedResult.Failure(validationErrors)
             }
 
             // update product
-            productsDao.update(updateCommand)
+            val affectedRows = productsDao.update(updateCommand)
+            if (affectedRows == 0) {
+                val error =
+                    ValidationError("id", "product of id = ${updateCommand.id} is not exists.")
+                return@execute TypedResult.Failure(ValidationErrors(error))
+            }
             // delete associations
             productCategoriesDao.clearNames(updateCommand.id)
             // add categories
             productCategoriesDao.insertNames(updateCommand.id, updateCommand.categoryNames)
             // get updated product
             val row = productsDao.selectById(updateCommand.id)
+            val product = row.toProductWithCategories().single()
 
-            return@execute UpdateProductResult.Success(
-                row.toProductWithCategories().single(),
-            )
+            return@execute TypedResult.Success(Updated(product))
         }
 
-    private fun validateProductId(id: Long): TypedResult<Unit, String> {
-        val exists = productsDao.existsById(id)
-        if (exists) {
-            return TypedResult.Failure("product of id = $id is not exists.")
-        }
-        return TypedResult.Success(Unit)
-    }
+    override fun delete(
+        deleteCommand: DeleteProductCommand,
+    ): TypedResult<Deleted, ValidationErrors> =
+        tx.execute {
+            val productId = deleteCommand.id
 
-    private fun validateSku(sku: String): TypedResult<Unit, String> {
-        val exists = productsDao.existsBySku(sku)
-        if (exists) {
-            return TypedResult.Failure("product of sku = $sku is already exists.")
-        }
-        return TypedResult.Success(Unit)
-    }
+            // delete product
+            val affectedRows = productsDao.deleteById(productId)
+            if (affectedRows == 0) {
+                val error =
+                    ValidationError("id", "product of id = $productId is not exists.")
+                return@execute TypedResult.Failure(ValidationErrors(error))
+            }
 
-    private fun validateCategoryNames(categoryNames: List<String>): TypedResult<Unit, String> {
-        val notExists = categoriesDao.existsNames(categoryNames).filter { !it.exists }
-        if (notExists.isNotEmpty()) {
-            return TypedResult.Failure(
-                "categoryNames = ${notExists.joinToString(", ")} is not exists.",
-            )
+            return@execute TypedResult.Success(Deleted())
         }
-        return TypedResult.Success(Unit)
-    }
 }
