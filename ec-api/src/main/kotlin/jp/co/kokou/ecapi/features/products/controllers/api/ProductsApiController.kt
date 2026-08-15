@@ -2,11 +2,14 @@ package jp.co.kokou.ecapi.features.products.controllers.api
 
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Positive
 import jp.co.kokou.ecapi.features.products.dto.CreateProductDto
+import jp.co.kokou.ecapi.features.products.dto.UpdateProductDto
 import jp.co.kokou.ecapi.features.products.dto.toCommand
+import jp.co.kokou.ecapi.features.products.dto.toCommandWithId
 import jp.co.kokou.ecapi.features.products.models.ProductWithCategories
-import jp.co.kokou.ecapi.features.products.results.Failure
-import jp.co.kokou.ecapi.features.products.results.Success
+import jp.co.kokou.ecapi.features.products.results.CreateProductResult
+import jp.co.kokou.ecapi.features.products.results.UpdateProductResult
 import jp.co.kokou.ecapi.features.products.services.ProductsService
 import jp.co.kokou.ecapi.shared.exceptions.BadRequestException
 import jp.co.kokou.ecapi.shared.exceptions.NotFoundException
@@ -17,6 +20,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -50,14 +54,30 @@ class ProductsApiController(
         @Valid @RequestBody createProductDto: CreateProductDto,
     ): ResponseEntity<ProductWithCategories> =
         when (val result = productsService.create(createProductDto.toCommand())) {
-            is Failure -> {
+            is CreateProductResult.Failure -> {
                 throw BadRequestException(result.toString())
             }
 
-            is Success -> {
+            is CreateProductResult.Success -> {
                 val product = result.product
                 val location = URI.create("/api/products/${product.id}")
                 ResponseEntity.created(location).body(product)
+            }
+        }
+
+    @PutMapping("{id}")
+    @ApiBadRequest
+    fun updateProduct(
+        @PathVariable("id") @Positive id: Long,
+        @Valid @RequestBody updateProductDto: UpdateProductDto,
+    ): ResponseEntity<ProductWithCategories> =
+        when (val result = productsService.update(updateProductDto.toCommandWithId(id))) {
+            is UpdateProductResult.Failure -> {
+                throw BadRequestException(result.toString())
+            }
+
+            is UpdateProductResult.Success -> {
+                ResponseEntity.ok(result.product)
             }
         }
 }

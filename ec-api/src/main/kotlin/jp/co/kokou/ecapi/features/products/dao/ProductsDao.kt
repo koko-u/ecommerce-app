@@ -1,7 +1,7 @@
 package jp.co.kokou.ecapi.features.products.dao
 
 import jp.co.kokou.ecapi.features.products.commands.CreateProductCommand
-import jp.co.kokou.ecapi.features.products.rows.ProductRow
+import jp.co.kokou.ecapi.features.products.commands.UpdateProductCommand
 import jp.co.kokou.ecapi.features.products.rows.ProductWithCategoryRow
 import jp.co.kokou.ecapi.shared.extensions.queryRows
 import jp.co.kokou.ecapi.shared.extensions.queryScalar
@@ -14,9 +14,13 @@ interface ProductsDao {
 
     fun selectById(id: Long): List<ProductWithCategoryRow>
 
-    fun selectBySku(sku: String): ProductRow?
+    fun existsById(id: Long): Boolean
+
+    fun existsBySku(sku: String): Boolean
 
     fun insert(createCommand: CreateProductCommand): Long
+
+    fun update(updateCommand: UpdateProductCommand): Int
 }
 
 @Repository
@@ -38,14 +42,17 @@ class JdbcProductsDao(
             .list()
     }
 
-    override fun selectBySku(sku: String): ProductRow? {
-        val sqlText = sql.load("products/select_by_sku.sql")
+    override fun existsById(id: Long): Boolean {
+        val sqlText = sql.load("products/exists_by_id.sql")
+        return client.sql(sqlText).param("id", id).queryScalar<Boolean>()
+    }
+
+    override fun existsBySku(sku: String): Boolean {
+        val sqlText = sql.load("products/exists_by_sku.sql")
         return client
             .sql(sqlText)
             .param("sku", sku)
-            .queryRows<ProductRow>()
-            .list()
-            .singleOrNull()
+            .queryScalar<Boolean>()
     }
 
     override fun insert(createCommand: CreateProductCommand): Long {
@@ -60,5 +67,19 @@ class JdbcProductsDao(
             .param("is_active", createCommand.isActive)
             .param("units_in_stock", createCommand.unitsInStock)
             .queryScalar<Long>()
+    }
+
+    override fun update(updateCommand: UpdateProductCommand): Int {
+        val sqlText = sql.load("products/update.sql")
+        return client
+            .sql(sqlText)
+            .param("id", updateCommand.id)
+            .param("name", updateCommand.name)
+            .param("description", updateCommand.description)
+            .param("unit_price", updateCommand.unitPrice)
+            .param("image_url", updateCommand.imageUrl)
+            .param("is_active", updateCommand.isActive)
+            .param("units_in_stock", updateCommand.unitsInStock)
+            .update()
     }
 }

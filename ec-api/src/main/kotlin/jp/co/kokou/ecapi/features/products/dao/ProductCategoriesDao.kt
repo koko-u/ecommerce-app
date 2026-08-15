@@ -9,6 +9,8 @@ interface ProductCategoriesDao {
         productId: Long,
         categoryNames: List<String>,
     )
+
+    fun clearNames(productId: Long)
 }
 
 @Repository
@@ -27,6 +29,14 @@ class JdbcProductCategoriesDao(
             .sql(sqlText)
             .param("productId", productId)
             .param("categoryNames", categoryNames)
+            .update()
+    }
+
+    override fun clearNames(productId: Long) {
+        val sqlText = sql.load("product_categories/clear_names.sql")
+        client
+            .sql(sqlText)
+            .param("productId", productId)
             .update()
     }
 }
