@@ -3,15 +3,20 @@ project_root := justfile_directory()
 _default:
     @just --list
 
-# run application
+# run backend
 run-api:
     cd {{ project_root }}/ec-api && ./gradlew bootRun
+
+# run frontend
+run-ui:
+    pnpm --dir {{ project_root}}/ec-ui run start
 
 # format code
 fmt:
     ktlint --format \
            --editorconfig={{ project_root }}/ec-api/.editorconfig \
            {{ project_root }}/ec-api/src/**/*.kt
+    pnpm --dir {{ project_root}}/ec-ui run fmt
 
 # docker up
 [arg('profile', pattern='^(dev|test)$')]
